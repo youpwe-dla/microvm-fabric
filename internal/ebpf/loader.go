@@ -5,8 +5,8 @@ import (
 "fmt"
 "net"
 
-"https://github.com"
-"https://github.com"
+"github.com/cilium/ebpf"
+	"github.com/cilium/ebpf/link"
 )
 
 type VIPKey struct {
@@ -70,3 +70,4 @@ val := BackendVal{BackendAddr: bAddr, BackendPort: htons(backendPort)}
 
 return coll.Maps["vip_backends_map"].Put(&key, &val)
 }
+
