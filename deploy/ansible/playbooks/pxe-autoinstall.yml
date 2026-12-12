@@ -1,0 +1,103 @@
+- name: Configure Zero-Touch PXE & Ubuntu 24.04 Autoinstall Server on node-01
+  hosts: node-01
+  become: true
+  vars:
+    ubuntu_iso_url: "https://ubuntu.com/24.04.1/ubuntu-24.04.1-live-server-amd64.iso"
+    github_ssh_user: "youpwe-dla"
+    pxe_interface: "eno1"
+    dhcp_range_start: "192.168.1.150"
+    dhcp_range_end: "192.168.1.180"
+  tasks:
+    - name: Install dnsmasq (ProxyDHCP + TFTP), nginx (HTTP ISO/cloud-init), and syslinux
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - dnsmasq
+          - nginx
+          - pxelinux
+          - syslinux-common
+          - curl
+
+    - name: Create TFTP and HTTP autoinstall directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /srv/tftp/pxelinux.cfg
+        - /var/www/html/ubuntu
+        - /var/www/html/autoinstall
+
+    - name: Copy PXELINUX bootloader files to /srv/tftp
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: /srv/tftp/
+        remote_src: true
+      loop:
+        - /usr/lib/PXELINUX/pxelinux.0
+        - /usr/lib/syslinux/modules/bios/ldlinux.c32
+
+    - name: Configure dnsmasq in ProxyDHCP + TFTP mode (coexists with home router DHCP)
+      ansible.builtin.copy:
+        dest: /etc/dnsmasq.d/microvm-pxe.conf
+        content: |
+          interface={{ pxe_interface }}
+          bind-interfaces
+          dhcp-range=192.168.1.0,proxy
+          pxe-service=x86PC,"microvm-fabric Zero-Touch Ubuntu 24.04 Autoinstall",pxelinux
+          enable-tftp
+          tftp-root=/srv/tftp
+
+    - name: Render Ubuntu 24.04 Subiquity Autoinstall user-data (zero-touch NVMe wipe + SSH import)
+      ansible.builtin.copy:
+        dest: /var/www/html/autoinstall/user-data
+        content: |
+          #cloud-config
+          autoinstall:
+            version: 1
+            locale: en_US.UTF-8
+            keyboard:
+              layout: us
+            identity:
+              hostname: microvm-worker
+              username: ubuntu
+              password: "$6$rounds=4096$microvm$saltsaltsalt$00000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ssh:
+              install-server: true
+              allow-pw: false
+              import-id:
+                - gh:{{ github_ssh_user }}
+            storage:
+              layout:
+                name: direct
+            packages:
+              - python3
+              - wireguard-tools
+              - nvme-cli
+            late-commands:
+              - curtin in-target --target=/target -- systemctl enable systemd-networkd
+
+    - name: Create empty meta-data file required by NoCloud datasource
+      ansible.builtin.file:
+        path: /var/www/html/autoinstall/meta-data
+        state: touch
+        mode: "0644"
+
+    - name: Configure PXE boot menu to auto-boot Ubuntu Autoinstall after 3 seconds
+      ansible.builtin.copy:
+        dest: /srv/tftp/pxelinux.cfg/default
+        content: |
+          DEFAULT autoinstall
+          PROMPT 0
+          TIMEOUT 30
+          LABEL autoinstall
+            KERNEL vmlinuz
+            INITRD initrd
+            APPEND root=/dev/ram0 ramdisk_size=1500000 ip=dhcp url=http://192.168.1 autoinstall ds=nocloud-net;s=http://192.168.1 cloud-config-url=/dev/null
+
+    - name: Restart dnsmasq and nginx services
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: restarted
+      loop: [dnsmasq, nginx]
