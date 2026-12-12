@@ -1,0 +1,41 @@
+﻿name: microvm-fabric CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  go-and-ebpf:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Install eBPF & Clang dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm libbpf-dev linux-libc-dev
+      - name: Compile eBPF programs
+        run: |
+          mkdir -p bin
+          clang -O2 -g -target bpf -c internal/ebpf/bpf_sock_addr.c -o bin/bpf_sock_addr.o
+          clang -O2 -g -target bpf -c internal/ebpf/bpf_tc_router.c -o bin/bpf_tc_router.o
+      - name: Build and test Go control plane & agents
+        run: |
+          go mod tidy
+          go test -race ./...
+          go build -o bin/control-plane ./cmd/control-plane
+          go build -o bin/burnin-agent ./cmd/burnin-agent
+
+  rust-storage-engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and test Rust ublk/io_uring storage engine
+        working-directory: storage-engine
+        run: |
+          cargo test
+          cargo build --release

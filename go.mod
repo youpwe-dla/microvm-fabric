@@ -1,4 +1,4 @@
-﻿module https://github.com
+﻿module github.com/youpwe-dla/microvm-fabric
 
 go 1.23
 
