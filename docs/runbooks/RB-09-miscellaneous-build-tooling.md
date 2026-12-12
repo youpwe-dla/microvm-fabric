@@ -3,8 +3,6 @@
 
 This runbook records every tooling, encoding, compiler, and source-control issue encountered while bootstrapping `microvm-fabric` from a Windows workstation targeting Linux Ubuntu 24.04 bare-metal nodes and GitHub Actions runners.
 
----
-
 ## 1. GitHub CLI `gh repo create` Fails with `Name already exists`
 - **Symptom:** `gh repo create youpwe-dla/microvm-fabric --push` aborts before cloning or pushing because the remote repository already exists on GitHub.
 - **Root Cause:** `gh repo create` is non-idempotent when the target repository object already exists on GitHub's control plane.
@@ -18,7 +16,7 @@ This runbook records every tooling, encoding, compiler, and source-control issue
 ## 3. GNU `Makefile` Tab Separator Requirement (`missing separator`)
 - **Symptom:** `make build` or `make ebpf` fails on Linux when recipe lines are indented with spaces instead of hard tab characters.
 - **Root Cause:** GNU Make requires a literal ASCII `0x09` tab prefix on all recipe commands.
-- **Solution:** Use explicit PowerShell `` `t `` tab escapes when generating `Makefile` programmatically.
+- **Solution:** Use explicit PowerShell tab escapes when generating `Makefile` programmatically.
 
 ## 4. `clang -target bpf` Missing `<asm/types.h>` on Ubuntu 24.04
 - **Symptom:** `clang -O2 -g -target bpf -c internal/ebpf/bpf_sock_addr.c` fails with `fatal error: 'asm/types.h' file not found`.
@@ -31,8 +29,8 @@ This runbook records every tooling, encoding, compiler, and source-control issue
 - **Solution:** Write files using `[System.IO.File]::WriteAllText($path, $content, (New-Object System.Text.UTF8Encoding($false)))` to emit pure BOM-free UTF-8.
 
 ## 6. URL-Prefixed Go Module / Import Paths (`usage: require module/path v1.2.3`)
-- **Symptom:** `go mod tidy` or `go test` fails with `usage: require module/path v1.2.3` or invalid import path errors when `https://` prefixes appear inside `go.mod` or `.go` `import` blocks.
-- **Root Cause:** Go module and package identifiers are bare domain paths (`https://github.com`), never HTTP URLs.
+- **Symptom:** `go mod tidy` or `go test` fails with `usage: require module/path v1.2.3` or invalid import path errors when `https://` prefixes appear inside `go.mod` or `.go` import blocks.
+- **Root Cause:** Go module and package identifiers are bare domain paths (`github.com/owner/repo`), never HTTP URLs.
 - **Solution:** Strip `https://` prefixes from `go.mod` and `.go` import statements.
 
 ## 7. GitHub Actions `setup-go@v5` Warning When `go.sum` Is Absent
@@ -43,8 +41,9 @@ This runbook records every tooling, encoding, compiler, and source-control issue
 ## 8. Interactive `gh run watch` Hanging on Workflow Selection Prompt
 - **Symptom:** Running `gh run watch --exit-status` immediately after `git push` pauses on an interactive `? Select a workflow run` menu.
 - **Root Cause:** Multiple recent runs or unindexed trigger metadata prompt `gh` to ask for disambiguation.
-- **Solution:** Query the exact latest run ID programmatically (`$runId = gh run list --limit 1 --json databaseId --jq '.[0].databaseId'`) and pass it to `gh run watch $runId --exit-status`.
+- **Solution:** Query the exact latest run ID programmatically and pass it to `gh run watch $runId --exit-status`.
+
 ## 9. Go Rejecting eBPF `.c` Files (`C source files not allowed when not using cgo or SWIG`)
 - **Symptom:** `go mod tidy` or `go build` fails with `package github.com/youpwe-dla/microvm-fabric/internal/ebpf: C source files not allowed when not using cgo or SWIG: bpf_sock_addr.c bpf_tc_router.c`.
-- **Root Cause:** The Go toolchain automatically treats `.c` files inside a Go package directory as `cgo` compilation units rather than standalone kernel-space eBPF programs compiled separately by `clang -target bpf`.
+- **Root Cause:** The Go toolchain treats `.c` files inside a Go package directory (`internal/ebpf/`) as `cgo` compilation units rather than standalone kernel-space eBPF programs compiled by `clang`.
 - **Solution:** Add `//go:build ignore` followed by a blank line at line 1 of `bpf_sock_addr.c` and `bpf_tc_router.c`. Because `//` is a valid C99 comment, `clang` compiles the eBPF bytecode normally while `go` excludes the `.c` files from `cgo` builds.
