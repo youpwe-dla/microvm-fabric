@@ -1,0 +1,62 @@
+static_resources:
+  listeners:
+    - name: edge_http_ingress
+      address:
+        socket_address:
+          address: 0.0.0.0
+          port_value: 8080
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": https://googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: ingress_http
+                route_config:
+                  name: local_route
+                  virtual_hosts:
+                    - name: microvm_services
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: "/api/" }
+                          route: { cluster: order_api_cluster }
+                        - match: { prefix: "/" }
+                          route: { cluster: edge_gateway_cluster }
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": https://googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: edge_gateway_cluster
+      connect_timeout: 0.25s
+      type: STATIC
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: edge_gateway_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 10.200.0.12, port_value: 8080 }
+              - endpoint:
+                  address:
+                    socket_address: { address: 10.200.0.13, port_value: 8080 }
+
+    - name: order_api_cluster
+      connect_timeout: 0.25s
+      type: STATIC
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: order_api_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: 10.200.0.12, port_value: 8081 }
+              - endpoint:
+                  address:
+                    socket_address: { address: 10.200.0.13, port_value: 8081 }
+
+admin:
+  address:
+    socket_address: { address: 127.0.0.1, port_value: 9901 }

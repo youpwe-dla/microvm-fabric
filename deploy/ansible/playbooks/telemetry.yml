@@ -1,0 +1,57 @@
+- name: Deploy Low-Memory Observability Stack (<512MB RAM on node-01)
+  hosts: node-01
+  become: true
+  tasks:
+    - name: Ensure telemetry directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /var/lib/victoria-metrics
+        - /etc/clickhouse-server/config.d
+        - /etc/vector
+        - /var/log/microvm
+
+    - name: Deploy ClickHouse 300MB RAM guardrail config
+      ansible.builtin.copy:
+        src: ../roles/telemetry/templates/clickhouse-low-mem.xml
+        dest: /etc/clickhouse-server/config.d/low-memory.xml
+        mode: "0644"
+
+    - name: Configure VictoriaMetrics systemd unit (10% RAM cap, 3-day retention, E-core pinned)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/victoriametrics.service
+        content: |
+          [Unit]
+          Description=VictoriaMetrics Single-Node TSDB
+          After=network.target
+
+          [Service]
+          Type=simple
+          CPUAffinity=12-19
+          MemoryMax=200M
+          ExecStart=/usr/local/bin/victoria-metrics-prod --storageDataPath=/var/lib/victoria-metrics --retentionPeriod=3d --memory.allowedPercent=10 --search.maxConcurrentRequests=4
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+
+- name: Deploy Vector Telemetry Shippers Across All Nodes (E-Core Pinned)
+  hosts: microvm_nodes
+  become: true
+  tasks:
+    - name: Ensure /etc/vector and /var/log/microvm exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /etc/vector
+        - /var/log/microvm
+
+    - name: Copy Vector config
+      ansible.builtin.copy:
+        src: ../roles/telemetry/templates/vector.toml
+        dest: /etc/vector/vector.toml
+        mode: "0644"

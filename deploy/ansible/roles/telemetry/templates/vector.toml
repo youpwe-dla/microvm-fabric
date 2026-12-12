@@ -1,0 +1,22 @@
+[sources.microvm_serial_logs]
+type = "file"
+include = ["/var/log/microvm/*.log"]
+read_from = "beginning"
+
+[sources.host_metrics]
+type = "host_metrics"
+scrape_interval_secs = 15
+collectors = ["cpu", "memory", "disk", "network"]
+
+[sinks.victoriametrics]
+type = "prometheus_remote_write"
+inputs = ["host_metrics"]
+endpoint = "http://10.200.0"
+
+[sinks.clickhouse_logs]
+type = "clickhouse"
+inputs = ["microvm_serial_logs"]
+endpoint = "http://10.200.0.11:8123"
+database = "default"
+table = "microvm_logs"
+skip_unknown_fields = true

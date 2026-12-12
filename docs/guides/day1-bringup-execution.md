@@ -6,7 +6,13 @@ Designed to mimic hands-free datacenter provisioning: only the seed node (`node-
 
 ## Phase 1: Physical Wiring & One-Time BIOS Prep (~20 mins)
 1. **Rack & Label:** Label chassis `node-01` (Seed + Control + Edge + Telemetry), `node-02` (Worker), and `node-03` (Worker).
-2. **Router Static DHCP Reservations:** Pin each MAC address to a deterministic LAN IP:
+2. **Physical Cabling & Spectrum SBE1V1K Router DHCP Reservations (Zero Switch Needed):**
+   - Plug **
+ode-01** into **Ethernet 2.5G (Port 1)** -> reserve 192.168.1.101 in My Spectrum app
+   - Plug **
+ode-02** into **Ethernet 1G (Port 2)** -> reserve 192.168.1.102 in My Spectrum app
+   - Plug **
+ode-03** into **Ethernet 1G (Port 3)** -> reserve 192.168.1.103 in My Spectrum app
    - `node-01` -> `192.168.1.101`
    - `node-02` -> `192.168.1.102`
    - `node-03` -> `192.168.1.103`
