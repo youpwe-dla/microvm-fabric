@@ -1,0 +1,89 @@
+﻿- name: Provision Dell OptiPlex 7010 Bare-Metal microVM Cluster
+  hosts: microvm_nodes
+  become: true
+  tasks:
+    - name: Install bare-metal runtime, eBPF, and storage packages
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - wireguard
+          - clang
+          - llvm
+          - libbpf-dev
+          - linux-tools-common
+          - "linux-tools-{{ ansible_kernel }}"
+          - fio
+          - stress-ng
+          - nvme-cli
+          - jq
+
+    - name: Load KVM, vhost_net, ublk, and WireGuard kernel modules
+      community.general.modprobe:
+        name: "{{ item }}"
+        state: present
+      loop: [kvm_intel, vhost_net, ublk_drv, wireguard]
+
+    - name: Persist kernel modules across reboots
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/microvm-fabric.conf
+        content: |
+          kvm_intel
+          vhost_net
+          ublk_drv
+          wireguard
+
+    - name: Tune sysctl for IP forwarding and eBPF JIT
+      ansible.posix.sysctl:
+        name: "{{ item.key }}"
+        value: "{{ item.value }}"
+        sysctl_set: true
+      loop:
+        - { key: "net.ipv4.ip_forward", value: "1" }
+        - { key: "net.core.bpf_jit_enable", value: "1" }
+
+    - name: Pin host OS daemons to Intel E-cores (12-19)
+      ansible.builtin.file:
+        path: /etc/systemd/system.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Write systemd E-core CPUAffinity drop-in
+      ansible.builtin.copy:
+        dest: /etc/systemd/system.conf.d/ecore-pin.conf
+        content: |
+          [Manager]
+          CPUAffinity=12-19
+
+    - name: Create microvm.slice pinned to Intel P-cores (0-11) with 13GB RAM cap
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/microvm.slice
+        content: |
+          [Slice]
+          AllowedCPUs=0-11
+          MemoryHigh=12G
+          MemoryMax=13G
+
+    - name: Render WireGuard mesh config (/etc/wireguard/wg0.conf)
+      ansible.builtin.copy:
+        dest: /etc/wireguard/wg0.conf
+        mode: "0600"
+        content: |
+          [Interface]
+          Address = {{ wg_ip }}/24
+          ListenPort = 51820
+          PrivateKey = {{ wg_privkey }}
+          MTU = 1420
+
+          {% for host in groups['microvm_nodes'] if host != inventory_hostname %}
+          [Peer]
+          PublicKey = {{ hostvars[host]['wg_pubkey'] }}
+          AllowedIPs = {{ hostvars[host]['wg_ip'] }}/32
+          Endpoint = {{ hostvars[host]['ansible_host'] }}:51820
+          PersistentKeepalive = 15
+          {% endfor %}
+
+    - name: Enable and start wg-quick@wg0
+      ansible.builtin.systemd:
+        name: wg-quick@wg0
+        enabled: true
+        state: restarted
