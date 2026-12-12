@@ -1,4 +1,4 @@
-﻿module https://github.com
+module https://github.com
 
 go 1.23
 

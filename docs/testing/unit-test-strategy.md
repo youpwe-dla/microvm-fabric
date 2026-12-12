@@ -1,4 +1,4 @@
-﻿# Unit Test Strategy & Failure-Mode Justification
+# Unit Test Strategy & Failure-Mode Justification
 
 All 10 unit tests (8 Go + 2 Rust) run automatically on every push and pull request via `.github/workflows/ci.yml` (`go test -race ./...` and `cargo test`). Each test targets a specific bare-metal, kernel, or distributed-systems failure mode on the 3-node Dell OptiPlex 7010 Micro cluster.
 

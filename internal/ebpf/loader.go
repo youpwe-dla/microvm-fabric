@@ -1,4 +1,4 @@
-﻿package ebpf
+package ebpf
 
 import (
 "encoding/binary"

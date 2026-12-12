@@ -1,4 +1,4 @@
-﻿# microvm-fabric
+# microvm-fabric
 
 [![microvm-fabric CI](https://github.com)](https://github.com)
 

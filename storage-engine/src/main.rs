@@ -1,4 +1,4 @@
-﻿use io_uring::{opcode, types, IoUring};
+use io_uring::{opcode, types, IoUring};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::os::unix::io::AsRawFd;

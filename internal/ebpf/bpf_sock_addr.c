@@ -1,4 +1,4 @@
-﻿#include <linux/bpf.h>
+#include <linux/bpf.h>
 #include <linux/in.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>

@@ -1,4 +1,4 @@
-﻿name: microvm-fabric CI
+name: microvm-fabric CI
 
 on:
   push:

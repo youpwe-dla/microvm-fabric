@@ -1,4 +1,4 @@
-﻿variable "stack_name" {
+variable "stack_name" {
   type    = string
   default = "order-service-stack"
 }

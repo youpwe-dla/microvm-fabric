@@ -1,4 +1,4 @@
-﻿package firecracker
+package firecracker
 
 import (
 "encoding/json"

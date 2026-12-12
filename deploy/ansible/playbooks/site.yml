@@ -1,4 +1,4 @@
-﻿- name: Provision Dell OptiPlex 7010 Bare-Metal microVM Cluster
+- name: Provision Dell OptiPlex 7010 Bare-Metal microVM Cluster
   hosts: microvm_nodes
   become: true
   tasks:

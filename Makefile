@@ -1,4 +1,4 @@
-﻿.PHONY: build ebpf test bench
+.PHONY: build ebpf test bench
 
 ebpf:
 	mkdir -p bin
