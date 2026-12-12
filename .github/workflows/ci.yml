@@ -13,6 +13,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
+          cache: false
       - name: Install eBPF & Clang dependencies
         run: |
           sudo apt-get update
@@ -25,7 +26,7 @@ jobs:
       - name: Build and test Go control plane & agents
         run: |
           go mod tidy
-          go test -race ./...
+          go test -v -race ./...
           go build -o bin/control-plane ./cmd/control-plane
           go build -o bin/burnin-agent ./cmd/burnin-agent
 
