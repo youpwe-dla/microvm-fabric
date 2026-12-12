@@ -8,6 +8,7 @@ ebpf:
 build: ebpf
 	go build -o bin/control-plane ./cmd/control-plane
 	go build -o bin/burnin-agent ./cmd/burnin-agent
+	go build -o bin/node-agent ./cmd/node-agent
 	cd storage-engine && cargo build --release
 
 test:
