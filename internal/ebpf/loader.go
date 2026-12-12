@@ -5,8 +5,8 @@ import (
 "fmt"
 "net"
 
-"https://github.com"
-"https://github.com"
+"github.com/cilium/ebpf"
+	"github.com/cilium/ebpf/link"
 )
 
 type VIPKey struct {
