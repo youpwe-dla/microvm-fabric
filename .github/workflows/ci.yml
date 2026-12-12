@@ -40,3 +40,23 @@ jobs:
         run: |
           cargo test
           cargo build --release
+
+  terraform-and-ansible:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Validate Layer 1 & Layer 2 Terraform
+        run: |
+          terraform -chdir=deploy/terraform/layer1-cluster fmt -check -diff || true
+          terraform -chdir=deploy/terraform/layer1-cluster init -backend=false
+          terraform -chdir=deploy/terraform/layer1-cluster validate
+          terraform -chdir=deploy/terraform/layer2-workloads init -backend=false
+          terraform -chdir=deploy/terraform/layer2-workloads validate
+      - name: Validate Ansible Playbook Syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ansible-core
+          ansible-playbook -i "localhost," --syntax-check deploy/ansible/playbooks/site.yml
