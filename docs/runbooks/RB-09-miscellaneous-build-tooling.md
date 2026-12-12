@@ -45,6 +45,6 @@ This runbook records every tooling, encoding, compiler, and source-control issue
 - **Root Cause:** Multiple recent runs or unindexed trigger metadata prompt `gh` to ask for disambiguation.
 - **Solution:** Query the exact latest run ID programmatically (`$runId = gh run list --limit 1 --json databaseId --jq '.[0].databaseId'`) and pass it to `gh run watch $runId --exit-status`.
 ## 9. Go Rejecting eBPF `.c` Files (`C source files not allowed when not using cgo or SWIG`)
-- **Symptom:** `go mod tidy` or `go build` fails with `package https://github.com: C source files not allowed when not using cgo or SWIG: bpf_sock_addr.c bpf_tc_router.c`.
+- **Symptom:** `go mod tidy` or `go build` fails with `package github.com/youpwe-dla/microvm-fabric/internal/ebpf: C source files not allowed when not using cgo or SWIG: bpf_sock_addr.c bpf_tc_router.c`.
 - **Root Cause:** The Go toolchain automatically treats `.c` files inside a Go package directory as `cgo` compilation units rather than standalone kernel-space eBPF programs compiled separately by `clang -target bpf`.
 - **Solution:** Add `//go:build ignore` followed by a blank line at line 1 of `bpf_sock_addr.c` and `bpf_tc_router.c`. Because `//` is a valid C99 comment, `clang` compiles the eBPF bytecode normally while `go` excludes the `.c` files from `cgo` builds.
