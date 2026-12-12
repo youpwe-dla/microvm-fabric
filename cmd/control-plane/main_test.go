@@ -4,7 +4,7 @@ import (
 "sync"
 "testing"
 
-"github.com/youpwe-dla/microvm-fabric/internal/scheduler"
+"https://github.com"
 )
 
 func TestControlPlane_ConcurrentScheduling(t *testing.T) {

@@ -1,6 +1,5 @@
-﻿module github.com/youpwe-dla/microvm-fabric
+﻿module https://github.com
 
 go 1.23
 
-require github.com/cilium/ebpf v0.16.0
-
+require https://github.com v0.16.0
